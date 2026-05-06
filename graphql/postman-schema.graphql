@@ -1,0 +1,108 @@
+scalar DateTime
+
+type Query {
+  products: [Product!]!
+  categories: [Category!]!
+  cart: [CartItem!]!
+  orders: [Order!]!
+  me: User
+}
+
+type Mutation {
+  register(
+    name: String!
+    email: String!
+    password: String!
+  ): AuthPayload!
+
+  login(
+    email: String!
+    password: String!
+  ): AuthPayload!
+
+  createProduct(
+    category_id: ID!
+    name: String!
+    description: String
+    price: Float!
+    stock: Int!
+  ): Product!
+
+  addToCart(
+    product_id: ID!
+    qty: Int!
+  ): CartItem!
+
+  updateCartItem(
+    cart_item_id: ID!
+    qty: Int!
+  ): CartItem!
+
+  removeFromCart(
+    cart_item_id: ID!
+  ): Boolean!
+
+  checkout: Order!
+}
+
+type User {
+  id: ID!
+  name: String!
+  email: String!
+  cartItems: [CartItem!]!
+  orders: [Order!]!
+  created_at: DateTime!
+  updated_at: DateTime!
+}
+
+type Category {
+  id: ID!
+  name: String!
+  products: [Product!]!
+  created_at: DateTime!
+  updated_at: DateTime!
+}
+
+type Product {
+  id: ID!
+  category: Category!
+  name: String!
+  description: String
+  price: Float!
+  stock: Int!
+  created_at: DateTime!
+  updated_at: DateTime!
+}
+
+type CartItem {
+  id: ID!
+  user: User!
+  product: Product!
+  qty: Int!
+  created_at: DateTime!
+  updated_at: DateTime!
+}
+
+type Order {
+  id: ID!
+  user: User!
+  total: Float!
+  orderItems: [OrderItem!]!
+  created_at: DateTime!
+  updated_at: DateTime!
+}
+
+type OrderItem {
+  id: ID!
+  order: Order!
+  product: Product!
+  qty: Int!
+  price: Float!
+  created_at: DateTime!
+  updated_at: DateTime!
+}
+
+type AuthPayload {
+  token: String!
+  user: User!
+}

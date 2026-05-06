@@ -1,0 +1,108 @@
+scalar DateTime @scalar(class: "Nuwave\\Lighthouse\\Schema\\Types\\Scalars\\DateTime")
+
+type Query {
+  products: [Product!]! @field(resolver: "App\\GraphQL\\Queries\\ProductQuery")
+  categories: [Category!]! @field(resolver: "App\\GraphQL\\Queries\\CategoryQuery")
+  cart: [CartItem!]! @guard @field(resolver: "App\\GraphQL\\Queries\\CartQuery")
+  orders: [Order!]! @guard @field(resolver: "App\\GraphQL\\Queries\\OrderQuery")
+  me: User @guard @field(resolver: "App\\GraphQL\\Queries\\UserQuery@me")
+}
+
+type Mutation {
+  register(
+    name: String! @rules(apply: ["required", "string", "max:255"])
+    email: String! @rules(apply: ["required", "email", "max:255"])
+    password: String! @rules(apply: ["required", "string", "min:8"])
+  ): AuthPayload! @field(resolver: "App\\GraphQL\\Mutations\\AuthMutator@register")
+
+  login(
+    email: String! @rules(apply: ["required", "email"])
+    password: String! @rules(apply: ["required", "string"])
+  ): AuthPayload! @field(resolver: "App\\GraphQL\\Mutations\\AuthMutator@login")
+
+  createProduct(
+    category_id: ID! @rules(apply: ["required", "exists:categories,id"])
+    name: String! @rules(apply: ["required", "string", "max:255"])
+    description: String
+    price: Float! @rules(apply: ["required", "numeric", "min:0.01"])
+    stock: Int! @rules(apply: ["required", "integer", "min:0"])
+  ): Product! @guard @field(resolver: "App\\GraphQL\\Mutations\\ProductMutator@createProduct")
+
+  addToCart(
+    product_id: ID! @rules(apply: ["required", "exists:products,id"])
+    qty: Int! @rules(apply: ["required", "integer", "min:1"])
+  ): CartItem! @guard @field(resolver: "App\\GraphQL\\Mutations\\CartMutator@addToCart")
+
+  updateCartItem(
+    cart_item_id: ID! @rules(apply: ["required", "exists:cart_items,id"])
+    qty: Int! @rules(apply: ["required", "integer", "min:1"])
+  ): CartItem! @guard @field(resolver: "App\\GraphQL\\Mutations\\CartMutator@updateCartItem")
+
+  removeFromCart(
+    cart_item_id: ID! @rules(apply: ["required", "exists:cart_items,id"])
+  ): Boolean! @guard @field(resolver: "App\\GraphQL\\Mutations\\CartMutator@removeFromCart")
+
+  checkout: Order! @guard @field(resolver: "App\\GraphQL\\Mutations\\OrderMutator@checkout")
+}
+
+type User {
+  id: ID!
+  name: String!
+  email: String!
+  cartItems: [CartItem!]! @hasMany
+  orders: [Order!]! @hasMany
+  created_at: DateTime!
+  updated_at: DateTime!
+}
+
+type Category {
+  id: ID!
+  name: String!
+  products: [Product!]! @hasMany
+  created_at: DateTime!
+  updated_at: DateTime!
+}
+
+type Product {
+  id: ID!
+  category: Category! @belongsTo
+  name: String!
+  description: String
+  price: Float!
+  stock: Int!
+  created_at: DateTime!
+  updated_at: DateTime!
+}
+
+type CartItem {
+  id: ID!
+  user: User! @belongsTo
+  product: Product! @belongsTo
+  qty: Int!
+  created_at: DateTime!
+  updated_at: DateTime!
+}
+
+type Order {
+  id: ID!
+  user: User! @belongsTo
+  total: Float!
+  orderItems: [OrderItem!]! @hasMany
+  created_at: DateTime!
+  updated_at: DateTime!
+}
+
+type OrderItem {
+  id: ID!
+  order: Order! @belongsTo
+  product: Product! @belongsTo
+  qty: Int!
+  price: Float!
+  created_at: DateTime!
+  updated_at: DateTime!
+}
+
+type AuthPayload {
+  token: String!
+  user: User!
+}
